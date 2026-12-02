@@ -258,11 +258,16 @@
         <div class="bar" style="margin:8px 0"><i style="width:${(100 * done) / total}%"></i></div>
         <div class="flash-wrap"><div class="flash" id="flash">
           <div class="face front"><span class="chip deck-tag">${c.deck.emoji} ${esc(c.deck.title)}</span><div class="q">${inline(c.q)}</div><div class="hint">tap to flip</div></div>
-          <div class="face back"><div class="a">${marked.parse(c.a)}</div></div>
+          <div class="face back"><div class="a">${marked.parse(c.a)}</div><div class="hint">tap to flip back</div></div>
         </div></div>
         <div class="grid2"><button class="btn red" id="again">↺ Again</button><button class="btn green" id="good">✓ Got it</button></div>`;
       const flash = $("#flash");
-      flash.onclick = () => flash.classList.toggle("flipped");
+      flash.onclick = () => {
+        if (flash.classList.contains("turning")) return;
+        flash.classList.add("turning");
+        setTimeout(() => flash.classList.toggle("flipped"), 160);   // swap faces at the narrowest point
+        setTimeout(() => flash.classList.remove("turning"), 330);
+      };
       $("#again").onclick = () => { store.boxes[c.id] = 0; save(); c._missed = true; queue.push(queue.shift()); render(); };
       $("#good").onclick = () => { store.boxes[c.id] = Math.min(4, box(c.id) + 1); save(); if (!c._missed) got++; queue.shift(); done++; render(); };
     };
@@ -421,6 +426,10 @@
   go();
 
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    // when a new version takes over, reload once so the fresh files are used
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
     navigator.serviceWorker.register("sw.js").then((reg) => {
       reg.addEventListener("updatefound", () => {
         const w = reg.installing;

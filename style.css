@@ -163,14 +163,19 @@ input[type="search"] { width: 100%; font: inherit; padding: 12px 14px; border-ra
 .sticky-actions .btn { flex: 1; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
 
 /* ---------- flashcards ---------- */
-.flash-wrap { perspective: 1200px; margin: 8px 0 14px; }
-.flash { position: relative; min-height: 320px; transition: transform .45s cubic-bezier(.2,.8,.2,1); transform-style: preserve-3d; cursor: pointer; }
-.flash.flipped { transform: rotateY(180deg); }
-.face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 22px; padding: 24px; display: flex; flex-direction: column; justify-content: center; border: 1px solid var(--line); box-shadow: var(--shadow); overflow-y: auto; }
+/* 2D flip only: 3D preserve-3d + backface-visibility is unreliable on iOS Safari. */
+.flash-wrap { margin: 8px 0 14px; }
+.flash { position: relative; cursor: pointer; transform-origin: center; }
+.flash.turning { animation: turn .32s ease-in-out; }
+@keyframes turn { 0% { transform: scaleX(1); } 50% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+.face { min-height: 320px; border-radius: 22px; padding: 24px 22px 40px; display: flex; flex-direction: column; justify-content: center; border: 1px solid var(--line); box-shadow: var(--shadow); position: relative; }
 .face.front { background: var(--surface); }
-.face.back { background: var(--accent-soft); transform: rotateY(180deg); }
-.face .q { font-size: 21px; font-weight: 700; line-height: 1.35; }
-.face .a { font-size: 16.5px; line-height: 1.55; }
+.face.back { background: var(--accent-soft); display: none; }
+.flash.flipped .face.front { display: none; }
+.flash.flipped .face.back { display: flex; }
+.face .q { font-size: 21px; font-weight: 700; line-height: 1.35; margin-top: 18px; }
+.face .a { font-size: 16.5px; line-height: 1.55; overflow-wrap: anywhere; }
+.face .a p:first-child { margin-top: 0; }
 .face code { background: var(--code-bg); padding: 1px 5px; border-radius: 6px; font-size: .9em; }
 .face .hint { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--muted); }
 .deck-tag { position: absolute; top: 14px; left: 18px; }

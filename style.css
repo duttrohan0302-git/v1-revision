@@ -217,3 +217,5 @@ input[type="search"] { width: 100%; font: inherit; padding: 12px 14px; border-ra
 .empty .big { font-size: 48px; }
 @media (min-width: 700px) { .quick { grid-template-columns: repeat(4, 1fr); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.drill-num { font-size: 15px; font-weight: 800; }
+.drill-names code { font-size: 12px; background: var(--code-bg); padding: 1px 5px; border-radius: 5px; }

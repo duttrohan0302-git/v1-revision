@@ -76,6 +76,8 @@ docs = [
     ("m2", "Module 2 · Interview toolkit", PREP / "python_basics/02_interview_toolkit/LESSON.md"),
     ("m3", "Module 3 · Classes, errors, tests, concurrency", PREP / "python_basics/03_classes_errors_tests_concurrency/LESSON.md"),
     ("intel", "Interview intel", PREP / "INTERVIEW_INTEL.md"),
+    ("v2", "V2 · Product decomposition playbook", HERE / "src/docs/v2_framework.md"),
+    ("dpx", "DP extras · LCS, edit distance, stutters", HERE / "src/docs/dp_extras.md"),
 ]
 
 exercises = {}
@@ -127,10 +129,160 @@ br = read(PREP / "python_basics/03_classes_errors_tests_concurrency/buggy_review
 bdoc, bcode = split_module(br)
 extra = {"buggy_review": bcode}
 
+# ---------------------------------------------------------------- module drills
+# Problem (signature + docstring + header comments) comes from the starter file;
+# the code comes from the reference solution. Starter files may contain practice
+# code, so function bodies are reduced to "..." unless identical to the solution
+# (a provided helper).
+_HDR_RE = re.compile(r"^#\s*(?:Exercise\s+)?(\d+)[.:]?\s*(?:\(([^)]+)\))?\s*:?\s*(.*)$")
+_DASH_RE = re.compile(r"^#\s*-{5,}\s*$")
+
+
+def _node_start(node):
+    return min([node.lineno] + [d.lineno for d in getattr(node, "decorator_list", [])])
+
+
+def _stub_func(lines, node):
+    start = _node_start(node)
+    body0 = node.body[0]
+    has_doc = isinstance(body0, ast.Expr) and isinstance(getattr(body0, "value", None), ast.Constant) \
+        and isinstance(body0.value.value, str)
+    end = body0.end_lineno if has_doc else body0.lineno - 1
+    head = lines[start - 1:end]
+    indent = " " * (node.col_offset + 4)
+    return "\n".join(head + [indent + "..."])
+
+
+def _stub_class(lines, node):
+    start = _node_start(node)
+    body = node.body
+    has_doc = body and isinstance(body[0], ast.Expr) and isinstance(getattr(body[0], "value", None), ast.Constant)
+    end = body[0].end_lineno if has_doc else body[0].lineno - 1
+    out = lines[start - 1:end]
+    added = False
+    for item in body[1 if has_doc else 0:]:
+        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            out += [""] + _stub_func(lines, item).split("\n")
+            added = True
+        elif isinstance(item, (ast.Assign, ast.AnnAssign)):
+            out += lines[item.lineno - 1:item.end_lineno]
+            added = True
+    if not added:
+        out.append(" " * (node.col_offset + 4) + "...")
+    return "\n".join(out)
+
+
+def _with_comments(lines, node):
+    """Solution source for a node, plus the comment lines right above it (complexity notes)."""
+    start = _node_start(node)
+    k = start - 1
+    while k - 1 >= 0 and lines[k - 1].startswith("#"):
+        k -= 1
+    block = [l for l in lines[k:start - 1] if not _DASH_RE.match(l) and not re.match(r"^#\s*Exercise\s+\d+", l)]
+    return "\n".join(block + lines[start - 1:node.end_lineno])
+
+
+def _defs(tree):
+    return [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
+
+
+def drills_from(module, starter_path, solution_path):
+    src, sol = read(starter_path), read(solution_path)
+    lines, sol_lines = src.splitlines(), sol.splitlines()
+    tree, sol_tree = ast.parse(src), ast.parse(sol)
+    sol_nodes = {n.name: n for n in _defs(sol_tree)}
+
+    # header blocks: "# ----" / "# N. (level) title" or "# Exercise N (level): title" / comments / "# ----"
+    headers = []  # (line_index_of_title, num, level, title, prompt_text)
+    i = 0
+    while i < len(lines):
+        if _DASH_RE.match(lines[i]) and i + 1 < len(lines) and _HDR_RE.match(lines[i + 1]):
+            m = _HDR_RE.match(lines[i + 1])
+            j, body = i + 2, []
+            while j < len(lines) and not _DASH_RE.match(lines[j]) and lines[j].startswith("#"):
+                body.append(re.sub(r"^# ?", "", lines[j]))
+                j += 1
+            headers.append((i + 1, int(m.group(1)), m.group(2) or "", m.group(3).strip(), "\n".join(body).strip("\n")))
+            i = j
+        i += 1
+
+    groups = []
+    if headers:
+        bounds = [h[0] for h in headers] + [len(lines) + 1]
+        for h, nxt in zip(headers, bounds[1:]):
+            nodes = [n for n in _defs(tree) if h[0] < n.lineno < nxt]
+            groups.append((h, nodes))
+    else:
+        for k, n in enumerate(_defs(tree), 1):
+            groups.append(((n.lineno, k, "", n.name, ""), [n]))
+
+    out = []
+    for (line, num, level, title, prompt), nodes in groups:
+        nodes = [n for n in nodes if n.name in sol_nodes]     # skip practice-only additions
+        if not nodes:
+            continue
+        starter_parts, sol_parts = [], []
+        for n in nodes:
+            sol_src = ast.get_source_segment(sol, sol_nodes[n.name])
+            if ast.dump(n) == ast.dump(sol_nodes[n.name]):                # identical code (comments aside)
+                starter_parts.append(ast.get_source_segment(src, n))       # provided helper
+            elif isinstance(n, ast.ClassDef):
+                starter_parts.append(_stub_class(lines, n))
+            else:
+                starter_parts.append(_stub_func(lines, n))
+            sol_parts.append(_with_comments(sol_lines, sol_nodes[n.name]))
+        first_doc = ast.get_docstring(nodes[0]) or ""
+        out.append({
+            "id": f"{module}-{num}",
+            "module": module,
+            "num": num,
+            "level": level,
+            "title": title,
+            "names": [n.name for n in nodes],
+            "sub": first_doc.split("\n")[0].strip(),
+            "prompt": prompt,
+            "starter": "\n\n\n".join(starter_parts),
+            "solution": "\n\n\n".join(sol_parts),
+        })
+    return out
+
+
+PB = PREP / "python_basics"
+drill_files = [
+    ("m1", "01_core_syntax", ["ex01_strings.py", "ex01_collections.py", "ex01_functions.py"]),
+    ("m2", "02_interview_toolkit", ["ex_collections.py", "ex_heaps_sorting.py", "ex_patterns.py", "ex_dp.py"]),
+    ("m3", "03_classes_errors_tests_concurrency", ["classes_errors.py", "concurrency.py"]),
+]
+drills = []
+for module, folder, files in drill_files:
+    m1_counter = 0
+    for f in files:
+        got = drills_from(module, PB / folder / f, PB / "solutions" / folder / f)
+        if module == "m1":                       # module 1 has no numbered headers: number across files
+            for d in got:
+                m1_counter += 1
+                d["num"] = m1_counter
+                d["id"] = f"m1-{m1_counter}"
+                d["file"] = f
+        drills += got
+
+# module 3 exercise 12: write the tests yourself
+_td_doc, _ = split_module(read(PB / "03_classes_errors_tests_concurrency/test_durations.py"))
+drills.append({
+    "id": "m3-12", "module": "m3", "num": 12, "level": "medium",
+    "title": "Write the tests for format_duration", "names": ["test_durations"],
+    "sub": "The function works. Write tests that would catch someone breaking it.",
+    "prompt": _td_doc,
+    "starter": strip_doc(read(PB / "03_classes_errors_tests_concurrency/durations.py")),
+    "solution": strip_doc(read(PB / "solutions/03_classes_errors_tests_concurrency/test_durations.py")),
+})
+drills.sort(key=lambda d: (d["module"], d["num"]))
+
 content = {
     "docs": [{"id": i, "title": t, "md": fix_examples(read(p))} for i, t, p in docs],
     "exercises": exercises,
     "extra": extra,
+    "drills": drills,
 }
 payload = scrub(json.dumps(content, ensure_ascii=False))
 leftover = re.findall(RULES["leftover_regex"], payload, flags=re.I) if RULES else []

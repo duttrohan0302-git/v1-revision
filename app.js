@@ -9,7 +9,7 @@
   const KEY = "v1rev:v1";
   let store = {};
   try { store = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { store = {}; }
-  store.boxes ||= {}; store.ex ||= {}; store.hunts ||= {}; store.quiz ||= { best: 0, answered: 0, right: 0, wrongIds: [] };
+  store.boxes ||= {}; store.ex ||= {}; store.drills ||= {}; store.hunts ||= {}; store.quiz ||= { best: 0, answered: 0, right: 0, wrongIds: [] };
   store.days ||= [];
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
   const today = new Date().toISOString().slice(0, 10);
@@ -110,9 +110,9 @@
       if (m) {
         app.innerHTML = "";
         const tab = path.split("/")[1];
-        const tabMap = { home: "home", learn: "learn", doc: "learn", cards: "cards", deck: "cards", quiz: "quiz", practice: "practice", ex: "practice", hunt: "practice" };
+        const tabMap = { home: "home", learn: "learn", doc: "learn", cards: "cards", deck: "cards", quiz: "quiz", practice: "practice", ex: "practice", hunt: "practice", drills: "practice", drill: "practice" };
         $$("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === tabMap[tab]));
-        $("#back").hidden = !["doc", "deck", "ex", "hunt"].includes(tab);
+        $("#back").hidden = !["doc", "deck", "ex", "hunt", "drills", "drill"].includes(tab);
         fn(m, params);
         if (!params.get("h")) window.scrollTo(0, 0);
         return;
@@ -169,7 +169,7 @@
       el.textContent = `${d}d ${h}h ${m}m`;
     };
     tick(); clearInterval(go.timer); go.timer = setInterval(tick, 30000);
-    $("#reset").onclick = () => { if (confirm("Reset all progress on this device?")) { store = { boxes: {}, ex: {}, hunts: {}, quiz: { best: 0, answered: 0, right: 0, wrongIds: [] }, days: [today], theme: store.theme }; save(); go(); } };
+    $("#reset").onclick = () => { if (confirm("Reset all progress on this device?")) { store = { boxes: {}, ex: {}, drills: {}, hunts: {}, quiz: { best: 0, answered: 0, right: 0, wrongIds: [] }, days: [today], theme: store.theme }; save(); go(); } };
   });
   const stat = (label, n, total) => `<div class="card stat"><div class="muted small">${label}</div><div class="num">${n}<span class="muted small"> / ${total}</span></div><div class="bar"><i style="width:${total ? (100 * n) / total : 0}%"></i></div></div>`;
 
@@ -180,7 +180,7 @@
   });
   route(/^\/learn$/, (m, params) => {
     setTitle("Learn");
-    const docEmoji = { final: "📌", m1: "🐍", m2: "🧰", m3: "🏛️", intel: "🕵️" };
+    const docEmoji = { final: "📌", m1: "🐍", m2: "🧰", m3: "🏛️", intel: "🕵️", v2: "🧭", dpx: "🧬" };
     app.innerHTML = `
       <input type="search" id="q" placeholder="Search all theory (e.g. deque, lru, finally)" value="${esc(params.get("q") || "")}">
       <div id="results"></div>
@@ -333,6 +333,9 @@
     app.innerHTML = `
       <div class="section-title">Bug hunts: tap the buggy lines</div>
       ${S.hunts.map((h) => { const s = store.hunts[h.id]; return `<a class="card list-item" href="#/hunt/${h.id}"><div class="emoji">🔎</div><div class="grow"><div class="title">${esc(h.title)}</div><div class="muted small">${h.bugs.length} planted issues</div></div>${s != null ? `<span class="chip ${s >= 80 ? "green" : "yellow"}">${s}%</span>` : ""}<div class="chev">›</div></a>`; }).join("")}
+      <div class="section-title">Drills: ${(C.drills || []).length} small problems from the modules</div>
+      ${DRILL_MODULES.map((mod) => { const ds = drillsOf(mod.id), n = ds.filter((d) => store.drills[d.id] === "nailed").length;
+        return `<a class="card list-item" href="#/drills/${mod.id}"><div class="emoji">${mod.emoji}</div><div class="grow"><div class="title">${esc(mod.title)}</div><div class="bar" style="margin-top:6px"><i style="width:${ds.length ? (100 * n) / ds.length : 0}%"></i></div><div class="muted small" style="margin-top:4px">${n} / ${ds.length} nailed</div></div><div class="chev">›</div></a>`; }).join("")}
       <div class="section-title">The 9 exercises</div>
       ${S.exercises.map((e) => `<a class="card list-item" href="#/ex/${e.id}"><div class="emoji">${e.emoji}</div><div class="grow"><div class="title">${e.n}. ${esc(e.title)}</div><div class="row small" style="margin-top:4px"><span class="chip accent">${esc(e.tag)}</span><span class="muted">${e.mins} min</span>${statusChip(e.id)}</div></div><div class="chev">›</div></a>`).join("")}`;
   });
@@ -372,6 +375,50 @@
       $("#hide") && ($("#hide").onclick = () => { store["hint:" + e.id] = 0; save(); render(); });
     };
     void revealed; render();
+  });
+
+  // ------------------------------------------------------------ DRILLS
+  const DRILL_MODULES = [
+    { id: "m1", title: "Module 1 · Core syntax", emoji: "🐍" },
+    { id: "m2", title: "Module 2 · Interview toolkit", emoji: "🧰" },
+    { id: "m3", title: "Module 3 · Classes, errors, concurrency", emoji: "🏛️" },
+  ];
+  const drillsOf = (mod) => (C.drills || []).filter((d) => d.module === mod);
+  const drillChip = (id) => { const s = store.drills[id]; return s === "nailed" ? '<span class="chip green">✓ nailed</span>' : s === "practised" ? '<span class="chip yellow">practised</span>' : '<span class="chip">to do</span>'; };
+  const levelChip = (lv) => (lv ? `<span class="chip ${/medium/.test(lv) ? "yellow" : "accent"}">${esc(lv)}</span>` : "");
+
+  route(/^\/drills\/(m[123])$/, (m) => {
+    const mod = DRILL_MODULES.find((x) => x.id === m[1]);
+    setTitle(mod.title);
+    const ds = drillsOf(mod.id);
+    app.innerHTML = `<p class="muted small" style="margin:0 4px 10px">Read the problem, solve it on paper or in your head, then reveal the reference solution.</p>` +
+      ds.map((d) => `<a class="card list-item" href="#/drill/${d.id}"><div class="emoji drill-num">${d.num}</div><div class="grow"><div class="title">${esc(d.title)}</div><div class="muted small drill-names">${d.names.map((n) => `<code>${esc(n)}</code>`).join(" ")}</div><div class="row small" style="margin-top:4px">${levelChip(d.level)}${drillChip(d.id)}</div></div><div class="chev">›</div></a>`).join("");
+  });
+
+  route(/^\/drill\/(m[123]-\d+)$/, (m) => {
+    const all = C.drills || [];
+    const d = all.find((x) => x.id === m[1]);
+    if (!d) return (location.hash = "#/practice");
+    const sameMod = all.filter((x) => x.module === d.module);
+    const pos = sameMod.indexOf(d), prev = sameMod[pos - 1], next = sameMod[pos + 1];
+    setTitle(`${d.module.toUpperCase()}.${d.num} ${d.title}`);
+    let shown = false;
+    const render = () => {
+      app.innerHTML = `
+        <div class="card"><div class="row">${levelChip(d.level)}${drillChip(d.id)}<span class="muted small">${esc(DRILL_MODULES.find((x) => x.id === d.module).title)}</span></div>
+          <h2 style="margin:10px 0 4px">${esc(d.title)}</h2>${d.sub ? `<p class="muted" style="margin:0">${inline(d.sub)}</p>` : ""}</div>
+        ${d.prompt ? `<div class="card"><h3>Task</h3><div class="pre-notes">${esc(d.prompt)}</div></div>` : ""}
+        <div class="section-title">Starter</div>${codeBlock(d.starter)}
+        <div class="section-title">Reference solution</div>
+        ${shown ? codeBlock(d.solution) + '<button class="btn ghost block" id="hideSol" style="margin-top:10px">Hide solution</button>' : '<button class="btn block" id="showSol">👀 Show solution</button>'}
+        <div class="section-title">How did it go?</div>
+        <div class="grid2"><button class="btn ghost" data-ds="practised">🟡 Practised</button><button class="btn ghost" data-ds="nailed">🟢 Nailed it</button></div>
+        <div class="grid2" style="margin-top:10px">${prev ? `<a class="btn ghost" href="#/drill/${prev.id}">‹ ${prev.num}</a>` : "<span></span>"}${next ? `<a class="btn ghost" href="#/drill/${next.id}">${next.num} ›</a>` : `<a class="btn ghost" href="#/drills/${d.module}">All drills</a>`}</div>`;
+      $("#showSol") && ($("#showSol").onclick = () => { shown = true; render(); });
+      $("#hideSol") && ($("#hideSol").onclick = () => { shown = false; render(); });
+      $$("[data-ds]").forEach((b) => (b.onclick = () => { store.drills[d.id] = b.dataset.ds; save(); toast(b.dataset.ds === "nailed" ? "Nice! 🟢" : "Logged 🟡"); if (b.dataset.ds === "nailed") confetti(12); render(); }));
+    };
+    render();
   });
 
   // ------------------------------------------------------------ BUG HUNT

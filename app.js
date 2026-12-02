@@ -257,8 +257,8 @@
         <div class="row" style="justify-content:space-between"><span class="muted small">${done} / ${total}</span><div class="boxes">${[0, 1, 2].map((i) => `<i class="${box(c.id) > i ? "on" : ""}"></i>`).join("")}</div></div>
         <div class="bar" style="margin:8px 0"><i style="width:${(100 * done) / total}%"></i></div>
         <div class="flash-wrap"><div class="flash" id="flash">
-          <div class="face front"><span class="chip deck-tag">${c.deck.emoji} ${esc(c.deck.title)}</span><div class="q">${inline(c.q)}</div><div class="hint">tap to flip</div></div>
-          <div class="face back"><div class="a">${marked.parse(c.a)}</div><div class="hint">tap to flip back</div></div>
+          <div class="face face-front"><span class="chip deck-tag">${c.deck.emoji} ${esc(c.deck.title)}</span><div class="q">${inline(c.q)}</div><div class="hint">tap to flip</div></div>
+          <div class="face face-back"><div class="a">${marked.parse(c.a)}</div><div class="hint">tap to flip back</div></div>
         </div></div>
         <div class="grid2"><button class="btn red" id="again">↺ Again</button><button class="btn green" id="good">✓ Got it</button></div>`;
       const flash = $("#flash");

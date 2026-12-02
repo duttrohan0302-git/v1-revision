@@ -169,10 +169,10 @@ input[type="search"] { width: 100%; font: inherit; padding: 12px 14px; border-ra
 .flash.turning { animation: turn .32s ease-in-out; }
 @keyframes turn { 0% { transform: scaleX(1); } 50% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
 .face { min-height: 320px; border-radius: 22px; padding: 24px 22px 40px; display: flex; flex-direction: column; justify-content: center; border: 1px solid var(--line); box-shadow: var(--shadow); position: relative; }
-.face.front { background: var(--surface); }
-.face.back { background: var(--accent-soft); display: none; }
-.flash.flipped .face.front { display: none; }
-.flash.flipped .face.back { display: flex; }
+.face.face-front { background: var(--surface); }
+.face.face-back { background: var(--accent-soft); display: none; }
+.flash.flipped .face.face-front { display: none; }
+.flash.flipped .face.face-back { display: flex; }
 .face .q { font-size: 21px; font-weight: 700; line-height: 1.35; margin-top: 18px; }
 .face .a { font-size: 16.5px; line-height: 1.55; overflow-wrap: anywhere; }
 .face .a p:first-child { margin-top: 0; }

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>V1 Revision</title>
+  <meta name="description" content="Offline revision for a V1 Python interview: theory, flashcards, quiz, bug hunts and the 9 practice exercises.">
+  <meta name="theme-color" content="#6d5efc">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="V1 Revision">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="back" id="back" aria-label="Back" hidden>‹</button>
+    <h1 id="title">V1 Revision</h1>
+    <button class="theme" id="themeBtn" aria-label="Toggle theme">◐</button>
+  </header>
+  <main id="app" tabindex="-1"></main>
+  <nav class="tabs" id="tabs">
+    <a href="#/home" data-tab="home"><span>🏠</span>Home</a>
+    <a href="#/learn" data-tab="learn"><span>📚</span>Learn</a>
+    <a href="#/cards" data-tab="cards"><span>🃏</span>Cards</a>
+    <a href="#/quiz" data-tab="quiz"><span>⚡</span>Quiz</a>
+    <a href="#/practice" data-tab="practice"><span>🧪</span>Practice</a>
+  </nav>
+  <div id="sheet" class="sheet" hidden><div class="sheet-card" id="sheetCard"></div></div>
+  <div id="toast" class="toast" hidden></div>
+  <script src="vendor/marked.min.js"></script>
+  <script src="data/content.js"></script>
+  <script src="data/study.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

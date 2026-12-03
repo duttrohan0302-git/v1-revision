@@ -352,6 +352,7 @@
       if (tab === "brief") body = `
         <div class="card"><div class="row"><span class="chip accent">${esc(e.tag)}</span><span class="chip">⏱ ${e.mins} min</span>${statusChip(e.id)}</div><p style="margin:10px 0 0">${inline(e.why)}</p></div>
         <div class="card"><h3>Clarifying questions to ask first</h3>${e.clarify.map((c) => `<label class="check"><input type="checkbox"><span>${inline(c)}</span></label>`).join("")}</div>
+        ${(S.examples || {})[e.id] ? `<div class="card"><h3>Examples</h3><p class="muted small" style="margin:0 0 8px">Input → expected output. Work one through by hand before coding.</p>${codeBlock(S.examples[e.id])}</div>` : ""}
         <div class="card"><h3>Problem</h3><div class="pre-notes">${esc(data.prompt)}</div></div>`;
       else if (tab === "hints") {
         const r = store["hint:" + e.id] || 0;

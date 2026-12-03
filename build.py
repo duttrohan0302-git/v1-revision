@@ -49,6 +49,7 @@ def split_module(src):
     """Return (docstring, code_without_docstring)."""
     tree = ast.parse(src)
     doc = ast.get_docstring(tree) or ""
+    doc = doc.split("\nEXAMPLES (verified")[0]   # the app shows examples in their own card
     body = tree.body
     if body and isinstance(body[0], ast.Expr) and isinstance(getattr(body[0], "value", None), ast.Constant):
         lines = src.splitlines()

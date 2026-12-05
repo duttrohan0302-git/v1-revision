@@ -1,5 +1,5 @@
 // Offline-first service worker. Bump CACHE_VERSION after every content/app change.
-const CACHE_VERSION = "v1rev-2026-12-05a";
+const CACHE_VERSION = "v1rev-2026-12-05b";
 const ASSETS = [
   "./", "index.html", "style.css", "app.js", "manifest.webmanifest",
   "vendor/marked.min.js", "data/content.js", "data/study.js",

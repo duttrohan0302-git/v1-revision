@@ -281,7 +281,7 @@ drills.append({
 drills.sort(key=lambda d: (d["module"], d["num"]))
 
 content = {
-    "docs": [{"id": i, "title": t, "md": fix_examples(read(p))} for i, t, p in docs],
+    "docs": [{"id": i, "title": t, "md": re.sub(r"[Cc]heat sheet", lambda m: "Quick reference" if m.group()[0] == "C" else "quick reference", fix_examples(read(p)))} for i, t, p in docs],
     "exercises": exercises,
     "extra": extra,
     "drills": drills,

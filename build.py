@@ -73,6 +73,7 @@ def strip_doc(src):
 
 docs = [
     ("final", "Final revision", PREP / "FINAL_REVISION.md"),
+    ("qref", "Quick reference · imports & methods", HERE / "src/docs/quick_ref.md"),
     ("m1", "Module 1 · Core syntax", PREP / "python_basics/01_core_syntax/LESSON.md"),
     ("m2", "Module 2 · Interview toolkit", PREP / "python_basics/02_interview_toolkit/LESSON.md"),
     ("m3", "Module 3 · Classes, errors, tests, concurrency", PREP / "python_basics/03_classes_errors_tests_concurrency/LESSON.md"),
